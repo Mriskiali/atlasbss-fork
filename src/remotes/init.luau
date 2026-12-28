@@ -22,6 +22,12 @@ const LocalFlyingEntity = require(ReplicatedStorage.LocalFlyingEntity).new
 
 const Quests = require(ReplicatedStorage.Quests)
 const NPCs = require(ReplicatedStorage.NPCs)
+const PlanterTypes = require(ReplicatedStorage.PlanterTypes).GetTypes()
+
+const NectarFields: { [string]: { string } } = {}
+for name, data in require(ReplicatedStorage.NectarTypes).GetTypes() do
+	NectarFields[name] = data.Fields
+end
 
 const activatables_fns = {
 	Hives = require(Activatables.Hives),
@@ -172,6 +178,8 @@ return {
 
 	--for planters upvalue
 	LocalPlanters = LocalPlanters,
+	PlanterTypes = PlanterTypes,
+	NectarFields = NectarFields,
 
 	--for autodig
 	ClickManager = ReplicatedStorage.ClickManager,

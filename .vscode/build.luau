@@ -40,6 +40,7 @@ for _, path in outputs do
 		'const ReplicatedStorage%s*=%s*game:GetService%("ReplicatedStorage"%)',
 		"const ReplicatedStorage = Services.ReplicatedStorage"
 	)
+	code = code:gsub("%f[%a]const%f[%A]", "local")
 	code = code:gsub("\n[ \t]*\n[ \t\n]*", "\n\n")
 	code = code:gsub("[ \t]+\n", "\n")
 	fs.writeFile(path, code)

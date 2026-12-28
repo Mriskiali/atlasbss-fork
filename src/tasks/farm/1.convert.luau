@@ -11,6 +11,9 @@ const FindField = require("@s/movement/field").Find
 const Equip = require("@s/features/equipment").Equip
 const Boosts = require("@s/features/boosts")
 const Move = require("@s/movement").Move
+const UseToy = require("@s/movement/pathfinding/paths/toys")
+const WaitUntilLanded = require("@s/movement/walk").WaitUntilLanded
+const GlideFromAir = require("@s/movement/pathfinding/glide").GlideFromAir
 
 const State = require("@s/state")
 const Context = State.Context
@@ -44,6 +47,54 @@ const function reset()
 	State.Humanoid.Health = 0
 	Player.CharacterAdded:Wait()
 	task.wait(1)
+end
+
+const function flat_distance(a: Vector3, b: Vector3): number
+	const x, z = a.X - b.X, a.Z - b.Z
+	return math.sqrt(x * x + z * z)
+end
+
+--studs per second while gliding, and seconds lost to using the cannon and landing
+const CANNON_GLIDE_SPEED = 70
+const CANNON_OVERHEAD = 3.5
+const CANNON_MIN_SAVING = 1
+
+--- Compares walking straight home with walking to the cannon and gliding from it.
+const function cannon_is_faster(from: Vector3, cannon: Vector3, hive: Vector3): boolean
+	const speed = math.max(State.Humanoid.WalkSpeed, 1)
+	const walk = flat_distance(from, hive) / speed
+	const fly = flat_distance(from, cannon) / speed + CANNON_OVERHEAD + flat_distance(cannon, hive) / CANNON_GLIDE_SPEED
+	return fly + CANNON_MIN_SAVING < walk
+end
+
+--- Best effort: if the cannon can't be reached or used, the normal walk back takes over.
+const function return_with_blue_cannon()
+	const stats = Cache()
+	--without a Glider the launch can't be steered to the hive
+	if stats.EquippedParachute ~= "Glider" then
+		return
+	end
+
+	const spawn = Player.SpawnPos.Value
+	const cannon = workspace.Toys:FindFirstChild("Blue Cannon")
+	const platform = if cannon then cannon:FindFirstChild("Platform") else nil
+	if not spawn or not cannon or not platform or not platform:IsA("BasePart") then
+		return
+	end
+
+	if not Remotes.MeetsRequirements(cannon, stats) then
+		return
+	end
+
+	if not cannon_is_faster(State.Root.Position, platform.Position, spawn.Position) then
+		return
+	end
+
+	if Move(platform.Position, "Blue Cannon") and UseToy("Blue Cannon", 0.1) then
+		if not GlideFromAir(spawn.Position) then
+			WaitUntilLanded(State.Character, State.Humanoid)
+		end
+	end
 end
 
 const function whirligig(times: Types.CacheNumberMap): boolean
@@ -192,12 +243,11 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 		and (
 			Remotes.GetBuffInfo("Festive Blessing")
 			or not blocked
-				and (
-					StateConfig.pop_star
-						and (Remotes.GetBuffInfo("Pop Star Aura") or Remotes.GetBuffInfo("Tidal Surge"))
-					or StateConfig.scorching and Remotes.GetBuffInfo("Scorching Star Aura")
-					or StateConfig.gummy_star and Remotes.GetBuffInfo("Gummy Star Aura")
-				)
+				and (StateConfig.pop_star and (Remotes.GetBuffInfo("Pop Star Aura") or Remotes.GetBuffInfo(
+					"Tidal Surge"
+				)) or StateConfig.scorching and Remotes.GetBuffInfo("Scorching Star Aura") or StateConfig.gummy_star and Remotes.GetBuffInfo(
+					"Gummy Star Aura"
+				))
 		)
 	then
 		return nil
@@ -292,6 +342,10 @@ Manager.Add("convert", function(context, rbc: boolean?)
 
 	const console = assert(State.Console)
 	console.Status(true, "Converting", if rbc then "honey for rbc" else item)
+
+	if StateConfig.convert_blue_cannon and not StateConfig.convert_reset then
+		return_with_blue_cannon()
+	end
 
 	while should_convert(nil, true) and RunService.Heartbeat:Wait() do
 		if not Move(Player.SpawnPos.Value.Position, "Hive") then

@@ -534,7 +534,86 @@ const function GlideOnly(target: Vector3): boolean
 	return do_glide(humanoid, root, landing, player, flight) and math.abs(root.Position.Y - landing.Y) < LEDGE_HEIGHT
 end
 
+--- Opens the glider mid-air (after a cannon launch) and steers straight to target.
+--- Returns false without a Glider or if cancelled; the caller walks whatever is left.
+const function GlideFromAir(target: Vector3): boolean
+	const character = State.Character
+	const humanoid, root = State.Humanoid, State.Root
+	const player = get_player_stats()
+	if not player then
+		return false
+	end
+
+	const started = os.clock()
+	while not Walk.InAir(character, humanoid) do
+		if Stopped(humanoid) or os.clock() - started > 1 then
+			return false
+		end
+		PreRender:Wait()
+	end
+
+	const launched = os.clock()
+	local opening, opened, closing, closed = false, false, false, false
+	local open_at = 0
+	local direction = Vector3.zero
+
+	while os.clock() - launched < 20 do
+		if Stopped(humanoid) then
+			humanoid.Jump = false
+			return false
+		end
+
+		const position = root.Position
+		const offset = Vector3.new(target.X - position.X, 0, target.Z - position.Z)
+		const dist = offset.Magnitude
+		const dir = if dist > 1 then offset / dist else Vector3.zero
+		const elapsed = os.clock() - launched
+
+		if elapsed > MIN_OPEN_TIME and humanoid.FloorMaterial ~= Enum.Material.Air then
+			break
+		end
+
+		humanoid:Move(dir, false)
+
+		if not opened then
+			--open once there is enough height to reach the target, or at the top of the arc
+			const height = position.Y - target.Y - 5
+			const reachable = height * GLIDE_SPEED / GLIDE_FALL_SPEED >= dist
+			const falling = root.AssemblyLinearVelocity.Y <= 0
+
+			if not opening and elapsed >= MIN_OPEN_TIME and (reachable or falling) then
+				opening = true
+				open_at = os.clock()
+			end
+
+			if opening then
+				opened = toggle_glider(humanoid, root, true)
+				if opened then
+					direction = dir
+				elseif os.clock() - open_at > 1.5 then
+					disabled_until = os.clock() + 30
+					humanoid.Jump = false
+					return false
+				end
+			end
+		elseif not closed then
+			const fall = fall_time(player, position.Y - target.Y)
+			closing = closing or dist <= 1 or offset:Dot(direction) <= coast_distance(player, fall)
+
+			if closing then
+				closed = toggle_glider(humanoid, root, false)
+			end
+		end
+
+		PreRender:Wait()
+	end
+
+	humanoid.Jump = false
+	return wait_until_can_jump(humanoid, 4)
+end
+
 return {
+	GlideFromAir = GlideFromAir,
 	GetRoute = GetRoute,
 	Glide = Glide,
 	GlideOnly = GlideOnly,

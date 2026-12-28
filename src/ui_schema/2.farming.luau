@@ -202,6 +202,9 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 			UI.Switch("Convert Only When In Field", "convert_field", false),
 			UI.Switch("Convert After Field Boost", "convert_after_boost", false),
 			UI.Switch("Reset When Converting", "convert_reset", false),
+			UI.Switch("Use Blue Cannon", "convert_blue_cannon", false, {
+				Tooltip = "Walks to the Blue Cannon and glides to the hive when converting.",
+			}),
 		}, { Enabled = true }),
 
 		UI.Folder("Balloon Settings", {

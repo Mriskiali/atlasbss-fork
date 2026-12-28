@@ -8555,6 +8555,9 @@ ab.Switch("Collect Festive Blessing", "convert_festive_gift", false),
 			ab.Switch("Convert Only When In Field", "convert_field", false),
 			ab.Switch("Convert After Field Boost", "convert_after_boost", false),
 			ab.Switch("Reset When Converting", "convert_reset", false),
+			ab.Switch("Use Blue Cannon", "convert_blue_cannon", false, {
+				Tooltip = "Walks to the Blue Cannon and glides to the hive when converting.",
+			}),
 		}, { Enabled = true }),
 
 ab.Folder("Balloon Settings", {
@@ -45896,7 +45899,84 @@ if not F or not G then
 return y(C, D, F, E, G) and math.abs(D.Position.Y - F.Y) < e
 end
 
+local function B(C)
+local D = ac.Character
+	local E, F = ac.Humanoid, ac.Root
+	local G = i()
+	if not G then
+		return false
+	end
+
+local H = os.clock()
+	while not ag.InAir(D, E) do
+		if ai(E) or os.clock() - H > 1 then
+			return false
+		end
+		ae:Wait()
+	end
+
+local I = os.clock()
+	local J, K, L, M = false, false, false, false
+	local N = 0
+	local O = Vector3.zero
+
+while os.clock() - I < 20 do
+		if ai(E) then
+			E.Jump = false
+			return false
+		end
+
+local P = F.Position
+		local Q = Vector3.new(C.X - P.X, 0, C.Z - P.Z)
+		local R = Q.Magnitude
+		local S = if R > 1 then Q / R else Vector3.zero
+		local T = os.clock() - I
+
+if T > b and E.FloorMaterial ~= Enum.Material.Air then
+			break
+		end
+
+E:Move(S, false)
+
+if not K then
+
+local U = P.Y - C.Y - 5
+			local V = U * aj / ak >= R
+			local W = F.AssemblyLinearVelocity.Y <= 0
+
+if not J and T >= b and (V or W) then
+				J = true
+				N = os.clock()
+			end
+
+if J then
+				K = w(E, F, true)
+				if K then
+					O = S
+				elseif os.clock() - N > 1.5 then
+					g = os.clock() + 30
+					E.Jump = false
+					return false
+				end
+			end
+		elseif not M then
+			local U = l(G, P.Y - C.Y)
+			L = L or R <= 1 or Q:Dot(O) <= k(G, U)
+
+if L then
+				M = w(E, F, false)
+			end
+		end
+
+ae:Wait()
+	end
+
+E.Jump = false
+	return v(E, 4)
+end
+
 return {
+	GlideFromAir = B,
 	GetRoute = u,
 	Glide = z,
 	GlideOnly = A,
@@ -51377,63 +51457,111 @@ local ai = a.i()
 local aj = a.cg().Equip
 local ak = a.bY()
 local b = a.bH().Move
+local c = a.bt()
+local d = a.C().WaitUntilLanded
+local e = a.bw().GlideFromAir
 
-local c = a.f()
-local d = c.Context
+local f = a.f()
+local g = f.Context
 
-local e = a.a()
-local f = e.WaitWhile
-local g = e.RunService
-local h = e.LocalPlayer
+local h = a.a()
+local i = h.WaitWhile
+local j = h.RunService
+local k = h.LocalPlayer
 
-local i = ak.BagWatch()
-local j local function k()	local l = h.CoreStats.Pollen.Value
-	local m = h.CoreStats.Capacity.Value
-	local n = l / m * 100
+local l = ak.BagWatch()
+local m local function n()	local o = k.CoreStats.Pollen.Value
+	local p = k.CoreStats.Capacity.Value
+	local q = o / p * 100
 
 if ad.convert_wait then
-		local o = math.min(ad.convert_honey_at, 95)
+		local r = math.min(ad.convert_honey_at, 95)
 
-if not j and n >= o then
-			j = os.clock()
-		elseif n < o then
-			j = nil
+if not m and q >= r then
+			m = os.clock()
+		elseif q < r then
+			m = nil
 		end
 	end
 
-return n
+return q
 end
 
-local function l()
-	c.Humanoid.Health = 0
-	h.CharacterAdded:Wait()
+local function o()
+	f.Humanoid.Health = 0
+	k.CharacterAdded:Wait()
 	task.wait(1)
 end
 
-local function m(n)
-local o = h.SpawnPos.Value.Position
-	local p = c.Root
+local function p(q, r)
+local s, t = q.X - r.X, q.Z - r.Z
+	return math.sqrt(s * s + t * t)
+end
 
-local q = workspace:GetServerTimeNow()
-	local r = n.Whirligig
+local q = 70
+local r = 3.5
+local s = 1
 
-if (not r or q - r > 180) and (o - p.Position).Magnitude > 9 then
+local function t(u, v, w)
+local x = math.max(f.Humanoid.WalkSpeed, 1)
+	local y = p(u, w) / x
+	local z = p(u, v) / x + r + p(v, w) / q
+	return z + s < y
+end
+
+local function u()
+	local v = af()
+
+if v.EquippedParachute ~= "Glider" then
+		return
+	end
+
+local w = k.SpawnPos.Value
+	local x = workspace.Toys:FindFirstChild"Blue Cannon"
+local y = if x then x:FindFirstChild"Platform"else nil
+	if not w or not x or not y or not y:IsA"BasePart"then
+		return
+	end
+
+if not ae.MeetsRequirements(x, v) then
+		return
+	end
+
+if not t(f.Root.Position, y.Position, w.Position) then
+		return
+	end
+
+if b(y.Position, "Blue Cannon") and c("Blue Cannon", 0.1) then
+		if not e(w.Position) then
+			d(f.Character, f.Humanoid)
+		end
+	end
+end
+
+local function v(w)
+local x = k.SpawnPos.Value.Position
+	local y = f.Root
+
+local z = workspace:GetServerTimeNow()
+	local A = w.Whirligig
+
+if (not A or z - A > 180) and (x - y.Position).Magnitude > 9 then
 		ae.Event.PlayerActivesCommand{
 			Name = "Whirligig",
 		}
 
-local function s()
-			if d.Cancelled or d.Cancelled2 then
+local function B()
+			if g.Cancelled or g.Cancelled2 then
 				return false
 			end
 
-local t = o.X - p.Position.X
-			local u = o.Z - p.Position.Z
-			local v = t * t + u * u
-			return v >= 81
+local C = x.X - y.Position.X
+			local D = x.Z - y.Position.Z
+			local E = C * C + D * D
+			return E >= 81
 		end
 
-if not f(s, 4) or d.Cancelled or d.Cancelled2 then
+if not i(B, 4) or g.Cancelled or g.Cancelled2 then
 			return false
 		end
 	end
@@ -51441,177 +51569,176 @@ if not f(s, 4) or d.Cancelled or d.Cancelled2 then
 return true
 end
 
-local function n()
+local function w()
 if not ad.convert_balloon_bag then
 		return false
 	elseif not ad.convert_balloon_bloat then
 		return true
 	end
 
-local o = ae.GetBuffTile"Bubble Bloat"
-local p = if o then o.Obj:FindFirstChild"BG"else nil
-	local q = if p then p:FindFirstChild"Bar"else nil
-	return q ~= nil and q:IsA"Frame"and q.Size.Y.Scale > 0.8
+local x = ae.GetBuffTile"Bubble Bloat"
+local y = if x then x.Obj:FindFirstChild"BG"else nil
+	local z = if y then y:FindFirstChild"Bar"else nil
+	return z ~= nil and z:IsA"Frame"and z.Size.Y.Scale > 0.8
 end
 
-local function o(
-	p,
-	q,
-	r,
-	s,
-	t
+local function x(
+	y,
+	z,
+	A,
+	B,
+	C
 )
-local u = c.FieldName
-	if not u or ae.GetBuffInfo"Festive Blessing"then
+local D = f.FieldName
+	if not D or ae.GetBuffInfo"Festive Blessing"then
 		return false
 	end
 
-local v = p.Eggs
+local E = y.Eggs
 
-local w = ad.convert_snowflake
-		and r >= ad.convert_snowflake_at
-		and (v.Snowflake or 0) > 0
-		and (not q.Snowflake or s - q.Snowflake> 3)
+local F = ad.convert_snowflake
+		and A >= ad.convert_snowflake_at
+		and (E.Snowflake or 0) > 0
+		and (not z.Snowflake or B - z.Snowflake> 3)
 		and not ae.GetBuffInfo"Cool Breeze"
 
-local x = ad.convert_coconut_stand
+local G = ad.convert_coconut_stand
 		and ad.convert_coconut_use
-		and r >= ad.convert_coconut_use_at
-		and (v.Coconut or 0) > 0
-		and (not q.Coconut or s - q.Coconut> 10)
+		and A >= ad.convert_coconut_use_at
+		and (E.Coconut or 0) > 0
+		and (not z.Coconut or B - z.Coconut> 10)
 
-if not (w or x) or ai(t.Position) ~= u then
+if not (F or G) or ai(C.Position) ~= D then
 		return false
 	end
 
-if w then
+if F then
 		ae.Event.PlayerActivesCommand{ Name = "Snowflake" }
-q.Snowflake= s
+z.Snowflake= B
 		return true
 	end
 
-if x then
+if G then
 		ae.Event.PlayerActivesCommand{ Name = "Coconut" }
-q.Coconut= s
+z.Coconut= B
 		return true
 	end
 
 return false
 end
 
-local function p(q, r, s)
+local function y(z, A, B)
 if
-		q
+		z
 		and ad.convert_honey_mask
-		and not r:FindFirstChild"Honey Mask"
+		and not A:FindFirstChild"Honey Mask"
 and not aj"Honey Mask"
 then
 		return "restart"
 	end
 
 if ad.convert_reset then
-		l()
-	elseif q and ad.convert_instant and ad.convert_allowed_instants.Whirligig then
-		m(s or af().PlayerActiveTimes)
+		o()
+	elseif z and ad.convert_instant and ad.convert_allowed_instants.Whirligig then
+		v(B or af().PlayerActiveTimes)
 	end
 
 return "balloon"
 end
 
-local function q(r, s)
-if d.Cancelled or d.Cancelled2 then
+local function z(A, B)
+if g.Cancelled or g.Cancelled2 then
 		return nil
 	end
 
-local t = k()
-	local u = if r then af() else nil
-	local v = if u then u.PlayerActiveTimes else nil
-	local w = workspace:GetServerTimeNow()
+local C = n()
+	local D = if A then af() else nil
+	local E = if D then D.PlayerActiveTimes else nil
+	local F = workspace:GetServerTimeNow()
 
-if v then
-		local x = v["Micro-Converter"]
-		local y = v.Coconut
+if E then
+		local G = E["Micro-Converter"]
+		local H = E.Coconut
 
-if x and w - x < 5 or y and w - y < 10 then
+if G and F - G < 5 or H and F - H < 10 then
 			return nil
 		end
 	end
 
-local x = c.Character
-	local y = c.Root
+local G = f.Character
+	local H = f.Root
 
-if u and v and o(u, v, t, w, y) then
+if D and E and x(D, E, C, F, H) then
 		return nil
 	end
 
-local z = h.CoreStats
+local I = k.CoreStats
 
-local A = ad.convert_after_boost
-		and ai(y.Position) ~= nil
-		and i(z.Pollen.Value, z.Capacity.Value, os.clock())
+local J = ad.convert_after_boost
+		and ai(H.Position) ~= nil
+		and l(I.Pollen.Value, I.Capacity.Value, os.clock())
 
 if
-		r
+		A
 		and (
 			ae.GetBuffInfo"Festive Blessing"
-or not A
-				and (
-					ad.pop_star
-						and (ae.GetBuffInfo"Pop Star Aura"or ae.GetBuffInfo"Tidal Surge")
-					or ad.scorching and ae.GetBuffInfo"Scorching Star Aura"
-or ad.gummy_star and ae.GetBuffInfo"Gummy Star Aura"
+or not J
+				and (ad.pop_star and (ae.GetBuffInfo"Pop Star Aura"or ae.GetBuffInfo
+"Tidal Surge"
+) or ad.scorching and ae.GetBuffInfo"Scorching Star Aura"or ad.gummy_star and ae.GetBuffInfo
+"Gummy Star Aura"
 )
 		)
 	then
 		return nil
 	end
 
-if r and not s and not A and ak.DelayConvert() then
+if A and not B and not J and ak.DelayConvert() then
 		return nil
 	end
 
-if s and t > 0 then
+if B and C > 0 then
 		return "honey"
 	end
 
-if s and ak.DelayConvert() then
+if B and ak.DelayConvert() then
 		return nil
 	end
 
-local B = if ad.convert_balloon then af().HiveBalloon else nil
+local K = if ad.convert_balloon then af().HiveBalloon else nil
 
-if s and B and n() then
+if B and K and w() then
 		return "balloon"
 	end
 
-if B then
-		local C = ae.GetBuffInfo"Balloon Blessing"
-if not C or 3600 - (w - C) <= ad.convert_balloon_at * 60 then
-			return p(r, x, v)
+if K then
+		local L = ae.GetBuffInfo"Balloon Blessing"
+if not L or 3600 - (F - L) <= ad.convert_balloon_at * 60 then
+			return y(A, G, E)
 		end
 	end
 
-if ad.convert_wait and (not j or os.clock() - j < ad.convert_wait_time) then
+if ad.convert_wait and (not m or os.clock() - m < ad.convert_wait_time) then
 		return nil
 	end
 
 if
-		(B or ad.convert_honey)
-		and t >= ad.convert_honey_at
+		(K or ad.convert_honey)
+		and C >= ad.convert_honey_at
 		and (
 			not ad.convert_field
-			or j == 0
-			or c.FieldName and ai(y.Position) == c.FieldName
-			or (y.Position - ag.MasterRoomShop).Magnitude < 20
+			or m == 0
+			or f.FieldName and ai(H.Position) == f.FieldName
+			or (H.Position - ag.MasterRoomShop).Magnitude < 20
 		)
 	then
-		if B and n() then
-			return p(r, x, v)
+		if K and w() then
+			return y(A, G, E)
 		end
 
 if ad.convert_honey and not ae.GetBuffInfo"Festive Blessing"then
 			if ad.convert_reset then
-				l()
+				o()
 			end
 
 return "honey"
@@ -51621,59 +51748,63 @@ return "honey"
 return nil
 end
 
-local r
+local A
 
-ac.Add("convert", function(s, t)
-	if not r then
-		r = h.Honeycomb.Value
+ac.Add("convert", function(B, C)
+	if not A then
+		A = k.Honeycomb.Value
 	end
 
-if not r or (not t and not ad.convert_honey and not ad.convert_balloon) then
+if not A or (not C and not ad.convert_honey and not ad.convert_balloon) then
 		return true
 	end
 
-local u = r.Phase
-	local v = r.Platform.Value
-	local w = q(true, u.Value ~= "Idle")
+local D = A.Phase
+	local E = A.Platform.Value
+	local F = z(true, D.Value ~= "Idle")
 
-if not w and not t then
+if not F and not C then
 		return true
-	elseif w == "restart" then
+	elseif F == "restart" then
 		return false
 	end
 
-local x = c.Console
-x.Status(true, "Converting", if t then "honey for rbc" else w)
+local G = f.Console
+G.Status(true, "Converting", if C then "honey for rbc" else F)
 
-while q(nil, true) and g.Heartbeat:Wait() do
-		if not b(h.SpawnPos.Value.Position, "Hive") then
+if ad.convert_blue_cannon and not ad.convert_reset then
+		u()
+	end
+
+while z(nil, true) and j.Heartbeat:Wait() do
+		if not b(k.SpawnPos.Value.Position, "Hive") then
 			return false
 		end
 
 if ad.convert_balloon and ad.convert_enzymes and af().HiveBalloon then
-			ah(s, { Skip = true, Enzymes = true })
+			ah(B, { Skip = true, Enzymes = true })
 		end
 
 if ad.convert_cool_breeze and not ae.GetBuffInfo"Cool Breeze"then
-			local y = af()
-			local z = y.PlayerActiveTimes
-			local A = workspace:GetServerTimeNow()
+			local H = af()
+			local I = H.PlayerActiveTimes
+			local J = workspace:GetServerTimeNow()
 
-if (y.Eggs.Snowflake or 0) > 0 and (not z.Snowflake or A - z.Snowflake> 3) then
+if (H.Eggs.Snowflake or 0) > 0 and (not I.Snowflake or J - I.Snowflake> 3) then
 				ae.Event.PlayerActivesCommand{ Name = "Snowflake" }
-z.Snowflake= A
+I.Snowflake= J
 			end
 		end
 
-if v and u.Value == "Idle" then
-			ae.Button("Hives", nil, h, v)
+if E and D.Value == "Idle" then
+			ae.Button("Hives", nil, k, E)
 
-f(function()
-				return u.Value == "Idle"
+i(function()
+				return D.Value == "Idle"
 			end, 2)
 
-if u.Value == "Idle" then
-				x.Error"Failed to press convert button"
+if D.Value == "Idle" then
+				G.Error"Failed to press convert button"
 end
 		end
 
@@ -51681,18 +51812,18 @@ if ad.convert_festive_gift then
 
 end
 
-f(function()
-			return not d.Cancelled
+i(function()
+			return not g.Cancelled
 		end, 1)
 	end
 
 if not ak.DelayConvert() then
-		f(function()
-			return not d.Cancelled
+		i(function()
+			return not g.Cancelled
 		end, 5)
 	end
 
-return not d.Cancelled
+return not g.Cancelled
 end, true, { "ComboField", "IgnoreField", "IgnoreConvert" })
 
 ac.EnabledTasks.convert = true

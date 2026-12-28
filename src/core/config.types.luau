@@ -66,6 +66,7 @@ export type StateConfig = {
 	convert_field: boolean,
 	convert_after_boost: boolean,
 	convert_reset: boolean,
+	convert_blue_cannon: boolean,
 	convert_balloon: boolean,
 	convert_balloon_at: number,
 	convert_enzymes: boolean,
